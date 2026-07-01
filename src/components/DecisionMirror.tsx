@@ -31,7 +31,7 @@ export function DecisionMirror() {
     setLoading(true);
     setResult(null);
     try {
-      const data = await reflect({ data: { decision: value } });
+      const data = await reflect({ data: { decision: value, model } });
       setResult(data);
       requestAnimationFrame(() => {
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
