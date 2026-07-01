@@ -11,6 +11,7 @@ const MAX = 500;
 
 export function DecisionMirror() {
   const reflect = useServerFn(reflectOnDecision);
+  const model = useDevModel();
   const [decision, setDecision] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Reflection | null>(null);
