@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
+import { createGroq } from "@ai-sdk/groq";
 import { generateText } from "ai";
 import { z } from "zod";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 
 const InputSchema = z.object({
   decision: z.string().trim().min(1, "Please enter a decision.").max(500, "Keep it under 500 characters."),
@@ -29,16 +29,16 @@ Tone: clear, calm, slightly philosophical, easy to understand. Each field 2–5 
 export const reflectOnDecision = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => InputSchema.parse(input))
   .handler(async ({ data }): Promise<Reflection> => {
-    const key = process.env.LOVABLE_API_KEY;
+    const key = process.env.GROQ_API_KEY;
     if (!key) {
-      throw new Error("AI is not configured. Please try again later.");
+      throw new Error("Groq API key is not configured.");
     }
 
-    const gateway = createLovableAiGatewayProvider(key);
+    const groq = createGroq({ apiKey: key });
 
     try {
       const { text } = await generateText({
-        model: gateway("google/gemini-3-flash-preview"),
+        model: groq("llama-3.3-70b-versatile"),
         system: SYSTEM_PROMPT,
         prompt: `Decision to reflect on:\n"${data.decision}"\n\nRespond with ONLY a JSON object matching this shape (no markdown, no code fences):\n{"ai": string, "human": string, "future": string, "dependenceScore": "Low" | "Medium" | "High"}`,
       });
@@ -50,8 +50,8 @@ export const reflectOnDecision = createServerFn({ method: "POST" })
       if (message.includes("429")) {
         throw new Error("Too many requests, try again shortly.");
       }
-      if (message.includes("402")) {
-        throw new Error("AI credits exhausted — add credits in workspace billing.");
+      if (message.includes("401") || message.includes("invalid_api_key")) {
+        throw new Error("Invalid Groq API key. Please update it.");
       }
       throw new Error("Reflection failed. Please try again.");
     }
