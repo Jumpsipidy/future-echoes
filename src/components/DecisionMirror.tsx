@@ -4,12 +4,14 @@ import { reflectOnDecision, type Reflection } from "@/lib/reflect.functions";
 import { PerspectiveCard } from "./PerspectiveCard";
 import { ScoreBadge } from "./ScoreBadge";
 import { BackgroundBlobs } from "./BackgroundBlobs";
+import { DevModePanel, useDevModel } from "./DevModePanel";
 import { ArrowRight, RotateCcw, Sparkles, Terminal } from "lucide-react";
 
 const MAX = 500;
 
 export function DecisionMirror() {
   const reflect = useServerFn(reflectOnDecision);
+  const model = useDevModel();
   const [decision, setDecision] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Reflection | null>(null);
@@ -29,7 +31,7 @@ export function DecisionMirror() {
     setLoading(true);
     setResult(null);
     try {
-      const data = await reflect({ data: { decision: value } });
+      const data = await reflect({ data: { decision: value, model } });
       setResult(data);
       requestAnimationFrame(() => {
         resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -53,6 +55,7 @@ export function DecisionMirror() {
 
   return (
     <div ref={topRef} className="relative">
+      <DevModePanel />
       <BackgroundBlobs />
       <main className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col items-center px-6 py-20 md:py-28">
         {/* Hero */}
