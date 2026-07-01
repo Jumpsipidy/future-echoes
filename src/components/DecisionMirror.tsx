@@ -4,6 +4,7 @@ import { reflectOnDecision, type Reflection } from "@/lib/reflect.functions";
 import { PerspectiveCard } from "./PerspectiveCard";
 import { ScoreBadge } from "./ScoreBadge";
 import { BackgroundBlobs } from "./BackgroundBlobs";
+import { DevModePanel, useDevModel } from "./DevModePanel";
 import { ArrowRight, RotateCcw, Sparkles, Terminal } from "lucide-react";
 
 const MAX = 500;
