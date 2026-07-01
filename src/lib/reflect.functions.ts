@@ -3,8 +3,25 @@ import { createGroq } from "@ai-sdk/groq";
 import { generateText } from "ai";
 import { z } from "zod";
 
+export const GROQ_MODELS = [
+  "llama-3.3-70b-versatile",
+  "llama-3.1-8b-instant",
+  "llama-3.2-90b-vision-preview",
+  "llama-3.2-11b-vision-preview",
+  "llama3-70b-8192",
+  "llama3-8b-8192",
+  "mixtral-8x7b-32768",
+  "gemma2-9b-it",
+  "deepseek-r1-distill-llama-70b",
+  "qwen-2.5-32b",
+  "qwen-2.5-coder-32b",
+] as const;
+
+export const DEFAULT_MODEL = "llama-3.3-70b-versatile";
+
 const InputSchema = z.object({
   decision: z.string().trim().min(1, "Please enter a decision.").max(500, "Keep it under 500 characters."),
+  model: z.string().trim().min(1).max(100).optional(),
 });
 
 const ReflectionSchema = z.object({
@@ -35,10 +52,11 @@ export const reflectOnDecision = createServerFn({ method: "POST" })
     }
 
     const groq = createGroq({ apiKey: key });
+    const modelId = data.model?.trim() || DEFAULT_MODEL;
 
     try {
       const { text } = await generateText({
-        model: groq("llama-3.3-70b-versatile"),
+        model: groq(modelId),
         system: SYSTEM_PROMPT,
         prompt: `Decision to reflect on:\n"${data.decision}"\n\nRespond with ONLY a JSON object matching this shape (no markdown, no code fences):\n{"ai": string, "human": string, "future": string, "dependenceScore": "Low" | "Medium" | "High"}`,
       });
@@ -52,6 +70,9 @@ export const reflectOnDecision = createServerFn({ method: "POST" })
       }
       if (message.includes("401") || message.includes("invalid_api_key")) {
         throw new Error("Invalid Groq API key. Please update it.");
+      }
+      if (message.includes("model") && (message.includes("not found") || message.includes("decommissioned") || message.includes("does not exist"))) {
+        throw new Error(`Model "${modelId}" isn't available. Pick another in dev mode.`);
       }
       throw new Error("Reflection failed. Please try again.");
     }
