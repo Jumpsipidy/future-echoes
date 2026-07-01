@@ -55,6 +55,7 @@ export function DecisionMirror() {
 
   return (
     <div ref={topRef} className="relative">
+      <DevModePanel />
       <BackgroundBlobs />
       <main className="relative mx-auto flex min-h-screen w-full max-w-6xl flex-col items-center px-6 py-20 md:py-28">
         {/* Hero */}
