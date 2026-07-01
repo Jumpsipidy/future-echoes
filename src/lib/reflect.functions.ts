@@ -37,13 +37,13 @@ export const reflectOnDecision = createServerFn({ method: "POST" })
     const gateway = createLovableAiGatewayProvider(key);
 
     try {
-      const { experimental_output } = await generateText({
+      const { output } = await generateText({
         model: gateway("google/gemini-3-flash-preview"),
         system: SYSTEM_PROMPT,
         prompt: `Decision to reflect on:\n"${data.decision}"`,
-        experimental_output: Output.object({ schema: ReflectionSchema }),
+        output: Output.object({ schema: ReflectionSchema }),
       });
-      return experimental_output;
+      return output;
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       if (message.includes("429")) {
