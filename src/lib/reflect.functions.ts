@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { generateText, Output } from "ai";
+import { generateText } from "ai";
 import { z } from "zod";
 import { createLovableAiGatewayProvider } from "./ai-gateway.server";
 
@@ -37,15 +37,16 @@ export const reflectOnDecision = createServerFn({ method: "POST" })
     const gateway = createLovableAiGatewayProvider(key);
 
     try {
-      const { output } = await generateText({
+      const { text } = await generateText({
         model: gateway("google/gemini-3-flash-preview"),
         system: SYSTEM_PROMPT,
-        prompt: `Decision to reflect on:\n"${data.decision}"`,
-        output: Output.object({ schema: ReflectionSchema }),
+        prompt: `Decision to reflect on:\n"${data.decision}"\n\nRespond with ONLY a JSON object matching this shape (no markdown, no code fences):\n{"ai": string, "human": string, "future": string, "dependenceScore": "Low" | "Medium" | "High"}`,
       });
-      return output;
+      const parsed = extractJson(text);
+      return ReflectionSchema.parse(parsed);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
+      console.error("reflectOnDecision failed:", message);
       if (message.includes("429")) {
         throw new Error("Too many requests, try again shortly.");
       }
@@ -55,3 +56,17 @@ export const reflectOnDecision = createServerFn({ method: "POST" })
       throw new Error("Reflection failed. Please try again.");
     }
   });
+
+function extractJson(text: string): unknown {
+  const cleaned = text.replace(/```json\s*/gi, "").replace(/```/g, "").trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const start = cleaned.indexOf("{");
+    const end = cleaned.lastIndexOf("}");
+    if (start !== -1 && end !== -1) {
+      return JSON.parse(cleaned.slice(start, end + 1));
+    }
+    throw new Error("Model did not return JSON");
+  }
+}
